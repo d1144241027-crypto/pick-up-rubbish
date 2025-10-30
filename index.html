@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 不塑永續-淨灘</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: "Microsoft JhengHei", sans-serif;
+    /* 🏖️ 實際沙灘背景圖 */
+    background: url("https://images.pexels.com/photos/457882/pexels-photo-457882.jpeg") no-repeat center bottom;
+    background-size: cover;
+  }
+
+  header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    z-index: 100;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: bold;
+    color: #007b7f;
+    margin: 0;
+  }
+
+  #scoreboard {
+    font-size: 20px;
+    font-weight: bold;
+    color: #333;
+  }
+
+  #game-area {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ☁️ 雲朵效果 */
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    box-shadow:
+      30px 10px 40px rgba(0,0,0,0.2),
+      40px 0 60px rgba(255,255,255,0.9);
+    opacity: 0.9;
+    animation: moveCloud 60s linear infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+  }
+  .cloud::before { width: 80%; height: 80%; top: -20px; left: 20px; }
+  .cloud::after { width: 60%; height: 60%; top: 10px; left: -30px; }
+
+  @keyframes moveCloud {
+    0% { left: -200px; }
+    100% { left: 110%; }
+  }
+
+  /* 🕊️ 海鷗效果 */
+  .seagull {
+    position: absolute;
+    width: 40px;
+    height: 20px;
+    animation: fly 25s linear infinite;
+    z-index: 2;
+  }
+  .seagull::before, .seagull::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 4px;
+    background: #444;
+    border-radius: 50%;
+  }
+  .seagull::before { transform: rotate(30deg); left: 0; top: 8px; }
+  .seagull::after { transform: rotate(-30deg); right: 0; top: 8px; }
+
+  @keyframes fly {
+    0% { left: -100px; top: 100px; }
+    50% { top: 140px; }
+    100% { left: 110%; top: 120px; }
+  }
+
+  .trash {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    z-index: 10;
+  }
+
+  .trash:hover {
+    transform: scale(1.2);
+  }
+
+  #message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 48px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 2px 2px 6px #000;
+    display: none;
+    background: rgba(0,0,0,0.4);
+    padding: 20px 40px;
+    border-radius: 10px;
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SDGs 不塑永續-淨灘</h1>
+  <div id="scoreboard">分數：0</div>
+</header>
+
+<div id="game-area">
+  <!-- ☁️ 雲朵 -->
+  <div class="cloud" style="width:120px; height:70px; top:60px; animation-delay:0s;"></div>
+  <div class="cloud" style="width:150px; height:80px; top:100px; animation-delay:15s;"></div>
+  <div class="cloud" style="width:90px; height:60px; top:40px; animation-delay:30s;"></div>
+
+  <!-- 🕊️ 海鷗 -->
+  <div class="seagull" style="animation-delay:0s;"></div>
+  <div class="seagull" style="animation-delay:10s; animation-duration:30s; top:150px;"></div>
+
+  <div id="message">任務成功！</div>
+</div>
+
+<script>
+  const trashImages = [
+    { src: "https://cdn-icons-png.flaticon.com/512/1047/1047711.png", score: 10 },
+    { src: "https://cdn-icons-png.flaticon.com/512/1047/1047713.png", score: 5 },
+    { src: "https://cdn-icons-png.flaticon.com/512/415/415733.png", score: 15 },
+    { src: "https://cdn-icons-png.flaticon.com/512/1047/1047715.png", score: 8 },
+    { src: "https://cdn-icons-png.flaticon.com/512/2921/2921820.png", score: 20 },
+    { src: "https://cdn-icons-png.flaticon.com/512/3565/3565995.png", score: 12 }
+  ];
+
+  const totalTrash = 50;
+  const batchSize = 5;
+  let currentCount = 0;
+  let score = 0;
+  let picked = 0;
+
+  const gameArea = document.getElementById('game-area');
+  const scoreboard = document.getElementById('scoreboard');
+  const message = document.getElementById('message');
+
+  function spawnTrash(batch) {
+    for (let i = 0; i < batch; i++) {
+      if (currentCount >= totalTrash) return;
+      const trashData = trashImages[Math.floor(Math.random() * trashImages.length)];
+      const trash = document.createElement('img');
+      trash.src = trashData.src;
+      trash.classList.add('trash');
+
+      const x = Math.random() * (window.innerWidth - 60);
+      const y = window.innerHeight / 2 + Math.random() * (window.innerHeight / 2 - 60);
+      const rotation = Math.random() * 360;
+
+      trash.style.left = `${x}px`;
+      trash.style.top = `${y}px`;
+      trash.style.transform = `rotate(${rotation}deg)`;
+
+      trash.addEventListener('click', () => {
+        score += trashData.score;
+        picked++;
+        scoreboard.textContent = `分數：${score}`;
+        trash.style.opacity = 0;
+        trash.style.pointerEvents = "none";
+        setTimeout(() => trash.remove(), 300);
+
+        if (picked % batchSize === 0 && currentCount < totalTrash) {
+          setTimeout(() => spawnTrash(batchSize), 500);
+        }
+
+        if (picked === totalTrash) {
+          setTimeout(() => {
+            message.style.display = 'block';
+            message.textContent = "任務成功！";
+          }, 500);
+        }
+      });
+
+      gameArea.appendChild(trash);
+      currentCount++;
+    }
+  }
+
+  spawnTrash(batchSize);
+</script>
+</body>
+</html>
